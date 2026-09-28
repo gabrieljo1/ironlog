@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IronLog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#EDE9E0; --surface:#F7F5EF; --surface2:#FBFAF6; --text:#211F1C; --text-dim:#6b665c;
+  --border:#DAD4C6; --heavy:#B33F2A; --hyp:#3F6B4A; --mixed:#A5761D; --accent:#2E5B73;
+  --pos:#3F6B4A; --neg:#B33F2A; --shadow: 0 1px 2px rgba(33,31,28,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17181A; --surface:#202224; --surface2:#26282B; --text:#F2EFE7; --text-dim:#9C978A;
+    --border:#34363A; --heavy:#D9694E; --hyp:#6FA37D; --mixed:#D1A23D; --accent:#6FA8C7;
+    --pos:#6FA37D; --neg:#D9694E; --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17181A; --surface:#202224; --surface2:#26282B; --text:#F2EFE7; --text-dim:#9C978A;
+  --border:#34363A; --heavy:#D9694E; --hyp:#6FA37D; --mixed:#D1A23D; --accent:#6FA8C7;
+  --pos:#6FA37D; --neg:#D9694E; --shadow: 0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;}
+html{scroll-padding-top:env(safe-area-inset-top,0px); height:100%;}
+body{
+  margin:0; height:100%; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:"Barlow Condensed",-apple-system,sans-serif;}
+button{font-family:inherit;}
+.loading{display:flex;align-items:center;justify-content:center;height:100vh;color:var(--text-dim);font-size:15px;}
+
+.shell{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;}
+.topbar{
+  display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;
+  border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg); z-index:5;
+}
+.brand{font-family:"Barlow Condensed";font-weight:700;font-size:20px;letter-spacing:.2px;}
+.brand span{color:var(--heavy);}
+.brand.big{font-size:34px;text-align:center;display:block;margin-bottom:6px;}
+.who{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text-dim);cursor:pointer;}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto;}
+.storagetag{font-size:11px;color:var(--text-dim);border:1px solid var(--border);border-radius:20px;padding:3px 8px;}
+
+.content{flex:1;padding-bottom:88px;}
+.pad{padding:16px;}
+.pad.center{padding-top:14vh;}
+
+.weeknum{font-family:"Barlow Condensed";font-weight:600;font-size:15px;color:var(--text-dim);letter-spacing:.3px;}
+.weektag{margin-top:6px;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);}
+.weektag.deload{color:var(--accent);}
+.weektag.calib{color:var(--mixed);}
+
+.daydots{display:flex;gap:6px;margin:14px 0 16px;}
+.daydot{width:26px;height:6px;border-radius:4px;background:var(--border);}
+.daydot.dot-done{opacity:.55;}
+.daydot.dot-next{outline:2px solid var(--text);outline-offset:2px;}
+.daydot.type-heavy{background:var(--heavy);}
+.daydot.type-hyp{background:var(--hyp);}
+.daydot.type-mixed{background:var(--mixed);}
+.daydot.dot-pending{background:var(--border);}
+
+.card{border-radius:16px;padding:18px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);}
+.card.next-card{border-left:5px solid var(--text-dim);}
+.card.type-heavy{border-left-color:var(--heavy);}
+.card.type-hyp{border-left-color:var(--hyp);}
+.card.type-mixed{border-left-color:var(--mixed);}
+.tag{font-size:12px;text-transform:none;color:var(--text-dim);font-weight:600;}
+.nextlabel{font-family:"Barlow Condensed";font-weight:700;font-size:30px;line-height:1.1;margin-top:2px;}
+.nextfocus{color:var(--text-dim);font-size:14px;margin-top:2px;}
+.rowbtns{display:flex;gap:10px;margin-top:16px;}
+
+.btn{border:none;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer;}
+.btn.primary{background:var(--text);color:var(--bg);flex:1;}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text);}
+.btn.big{padding:15px 16px;font-size:16px;}
+.btn.small{padding:8px 12px;font-size:13px;}
+.btn.data{background:var(--surface2);border:1px solid var(--border);color:var(--text);flex:1;font-size:14px;}
+
+.sectiontitle{font-family:"Barlow Condensed";font-weight:600;font-size:16px;margin:22px 0 10px;color:var(--text-dim);}
+.weeklist{display:flex;flex-direction:column;gap:6px;}
+.weekrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);}
+.weekrow.active{background:var(--surface);}
+.wdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}
+.weekrow.type-heavy .wdot{background:var(--heavy);}
+.weekrow.type-hyp .wdot{background:var(--hyp);}
+.weekrow.type-mixed .wdot{background:var(--mixed);}
+.wname{font-weight:600;font-size:14px;}
+.wfocus{margin-left:auto;color:var(--text-dim);font-size:13px;}
+
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;border-top:1px solid var(--border);
+  background:var(--bg);padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 8px);
+  max-width:520px;margin:0 auto;}
+.navbtn{flex:1;background:none;border:none;color:var(--text-dim);font-size:13px;font-weight:600;padding:8px 4px;border-radius:10px;}
+.navbtn.active{color:var(--text);background:var(--surface);}
+
+.session .sesshead{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.progresswrap{height:5px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:16px;}
+.progressbar{height:100%;background:var(--text);transition:width .25s ease;}
+
+.exercise{border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--surface);}
+.exercise.complete{opacity:.7;}
+.exhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.exname{font-weight:700;font-size:15px;}
+.mainbadge{font-size:10px;font-weight:700;color:var(--heavy);border:1px solid var(--heavy);border-radius:20px;padding:1px 6px;vertical-align:middle;}
+.extarget{font-size:12px;color:var(--text-dim);white-space:nowrap;}
+.exhint{font-size:12px;color:var(--text-dim);margin-top:4px;}
+.setlist{margin-top:10px;display:flex;flex-direction:column;gap:4px;}
+.setrow{display:flex;gap:10px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--text-dim);}
+.setrow .setno{width:16px;color:var(--text);font-weight:700;}
+
+.logger{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.stepper{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:12px;padding:4px;}
+.stepper.small{padding:4px;}
+.stepbtn{width:34px;height:34px;border-radius:9px;border:none;background:var(--surface2);color:var(--text);font-size:18px;font-weight:700;}
+.stepval{min-width:56px;text-align:center;}
+.stepnum{font-family:"Barlow Condensed";font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;display:block;}
+.stepunit{font-size:10px;color:var(--text-dim);}
+.rirpicker{display:flex;gap:4px;}
+.rirbtn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-size:13px;font-weight:700;}
+.rirbtn.active{background:var(--text);color:var(--bg);border-color:var(--text);}
+.logbtn{flex-basis:100%;margin-top:2px;}
+.finishbtn{width:100%;margin-top:6px;}
+
+.histrow{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);border-left:3px solid var(--text-dim);padding-left:10px;}
+.histrow.type-heavy{border-left-color:var(--heavy);}
+.histrow.type-hyp{border-left-color:var(--hyp);}
+.histrow.type-mixed{border-left-color:var(--mixed);}
+.histrow.status-missed{opacity:.55;}
+.histdate{font-size:12px;color:var(--text-dim);width:64px;flex:0 0 auto;padding-top:2px;}
+.histlabel{font-weight:700;font-size:14px;}
+.histsummary{font-size:12px;color:var(--text-dim);margin-top:2px;font-variant-numeric:tabular-nums;}
+.empty{color:var(--text-dim);font-size:14px;padding:30px 0;text-align:center;}
+
+.select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;margin-bottom:16px;}
+.chartwrap{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:8px;}
+#chart{width:100%;height:auto;display:block;}
+.chartline{stroke:var(--accent);stroke-width:2.2;}
+.chartdot{fill:var(--accent);}
+.chartempty{fill:var(--text-dim);font-size:11px;}
+.chartstats{display:flex;gap:22px;margin-top:14px;}
+.statnum{font-family:"Barlow Condensed";font-weight:700;font-size:24px;display:block;}
+.statnum.pos{color:var(--pos);}
+.statnum.neg{color:var(--neg);}
+.statlbl{font-size:11px;color:var(--text-dim);}
+
+.profilelist{display:flex;flex-direction:column;gap:8px;}
+.profilerow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:15px;font-weight:600;color:var(--text);text-align:left;}
+.profilerow.active{outline:2px solid var(--text);outline-offset:-1px;}
+.newprofile{display:flex;flex-direction:column;gap:12px;}
+.textinput{padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:15px;}
+.swatches{display:flex;gap:8px;}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid transparent;}
+.swatch.active{border-color:var(--text);}
+.unitpick{display:flex;gap:8px;}
+.unitbtn{flex:1;padding:9px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-weight:600;}
+.unitbtn.active{background:var(--text);color:var(--bg);border-color:var(--text);}
+.introtext{color:var(--text-dim);font-size:14px;line-height:1.5;text-align:center;margin:0 0 20px;padding:0 10px;}
+.databtns{display:flex;gap:10px;margin-top:4px;}
+.datahint{font-size:12px;color:var(--text-dim);margin-top:8px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---------- Program data ----------
+const PROGRAM = [
+  { id:'d1', label:'Heavy Lower', focus:'Squat', type:'heavy',
+    exercises:[
+      {id:'back-squat', name:'Back Squat', sets:4, reps:'4-6', rir:2, main:true, inc:5},
+      {id:'rdl', name:'Romanian Deadlift', sets:3, reps:'8-10', rir:2, main:false, inc:2.5},
+      {id:'leg-press', name:'Leg Press', sets:3, reps:'10-12', rir:2, main:false, inc:5},
+      {id:'walking-lunge', name:'Walking Lunge', sets:3, reps:'10/leg', rir:2, main:false, inc:2},
+      {id:'calf-raise-1', name:'Standing Calf Raise', sets:4, reps:'12-15', rir:1, main:false, inc:2},
+    ]},
+  { id:'d2', label:'Heavy Upper', focus:'Bench', type:'heavy',
+    exercises:[
+      {id:'bench', name:'Bench Press', sets:4, reps:'4-6', rir:2, main:true, inc:2.5},
+      {id:'ohp', name:'Overhead Press', sets:3, reps:'6-8', rir:2, main:false, inc:2.5},
+      {id:'weighted-pullup', name:'Weighted Pull-up / Lat Pulldown', sets:3, reps:'6-8', rir:2, main:false, inc:2},
+      {id:'barbell-row', name:'Barbell Row', sets:3, reps:'8-10', rir:2, main:false, inc:2.5},
+      {id:'triceps-pressdown', name:'Triceps Pressdown', sets:3, reps:'10-12', rir:1, main:false, inc:2},
+    ]},
+  { id:'d3', label:'Push Hypertrophy', focus:'Chest / Shoulders', type:'hyp',
+    exercises:[
+      {id:'incline-db', name:'Incline DB Press', sets:4, reps:'8-12', rir:1.5, main:false, inc:2},
+      {id:'db-shoulder-press', name:'DB Shoulder Press', sets:3, reps:'10-12', rir:2, main:false, inc:2},
+      {id:'cable-fly', name:'Cable Fly', sets:3, reps:'12-15', rir:1, main:false, inc:1},
+      {id:'lateral-raise', name:'Lateral Raise', sets:4, reps:'12-15', rir:1, main:false, inc:1},
+      {id:'oh-triceps-ext', name:'Overhead Triceps Extension', sets:3, reps:'10-12', rir:1, main:false, inc:1},
+    ]},
+  { id:'d4', label:'Pull + Heavy Deadlift', focus:'Back / Deadlift', type:'mixed',
+    exercises:[
+      {id:'deadlift', name:'Deadlift', sets:3, reps:'3-5', rir:2, main:true, inc:5},
+      {id:'pullup', name:'Pull-up / Lat Pulldown', sets:4, reps:'8-10', rir:2, main:false, inc:2},
+      {id:'seated-row', name:'Seated Cable Row', sets:3, reps:'10-12', rir:2, main:false, inc:2},
+      {id:'face-pull', name:'Face Pull', sets:3, reps:'15-20', rir:1, main:false, inc:1},
+      {id:'barbell-curl', name:'Barbell / DB Curl', sets:3, reps:'10-12', rir:1, main:false, inc:1},
+      {id:'hammer-curl', name:'Hammer Curl', sets:2, reps:'12-15', rir:1, main:false, inc:1},
+    ]},
+  { id:'d5', label:'Legs Hypertrophy', focus:'Quads / Hams', type:'hyp',
+    exercises:[
+      {id:'front-squat', name:'Front Squat / Hack Squat', sets:4, reps:'8-10', rir:1.5, main:false, inc:2.5},
+      {id:'leg-curl', name:'Leg Curl', sets:3, reps:'10-12', rir:1, main:false, inc:2},
+      {id:'leg-extension', name:'Leg Extension', sets:3, reps:'12-15', rir:1, main:false, inc:2},
+      {id:'hip-thrust', name:'Hip Thrust', sets:3, reps:'8-10', rir:2, main:false, inc:5},
+      {id:'calf-raise-2', name:'Seated Calf Raise', sets:4, reps:'12-15', rir:1, main:false, inc:2},
+    ]},
+];
+
+const PROFILE_COLORS = ['#B33F2A','#3F6B4A','#A5761D','#2E5B73','#7A5AA6','#B0507A'];
+
+// ---------- Storage (localStorage only) ----------
+const LS_KEYS = { profiles:'pb_profiles', sessions:'pb_sessions', cursors:'pb_cursors', draft:'pb_draft', currentProfile:'pb_current_profile' };
+
+function uid(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('id-'+Date.now()+'-'+Math.random().toString(16).slice(2)); }
+function lsGet(key, fallback){ try{ const v = localStorage.getItem(key); return v!==null ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
+function lsSet(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+
+const Storage = {
+  async init(){ /* localStorage needs no async init */ },
+  async listProfiles(){
+    return lsGet(LS_KEYS.profiles, []);
+  },
+  async addProfile(data){
+    const list = lsGet(LS_KEYS.profiles, []);
+    const p = Object.assign({id: uid()}, data);
+    list.push(p);
+    lsSet(LS_KEYS.profiles, list);
+    return p;
+  },
+  async getCursor(profileId){
+    const map = lsGet(LS_KEYS.cursors, {});
+    return map[profileId] || {dayIndex:0, completedCount:0};
+  },
+  async setCursor(profileId, data){
+    const map = lsGet(LS_KEYS.cursors, {});
+    map[profileId] = data;
+    lsSet(LS_KEYS.cursors, map);
+  },
+  async listSessions(profileId, max){
+    max = max || 200;
+    const list = lsGet(LS_KEYS.sessions, []);
+    return list.filter(s=>s.profileId===profileId).sort((a,b)=> b.date.localeCompare(a.date)).slice(0,max);
+  },
+  async addSession(data){
+    const list = lsGet(LS_KEYS.sessions, []);
+    const s = Object.assign({id: uid()}, data);
+    list.push(s);
+    lsSet(LS_KEYS.sessions, list);
+    return s;
+  }
+};
+
+// ---------- Export / Import ----------
+function exportData(){
+  try {
+    const data = {
+      profiles: lsGet(LS_KEYS.profiles, []),
+      sessions: lsGet(LS_KEYS.sessions, []),
+      cursors: lsGet(LS_KEYS.cursors, {}),
+      currentProfile: lsGet(LS_KEYS.currentProfile, null),
+      exportedAt: new Date().toISOString(),
+      version: 1,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ironlog-backup-' + todayISO() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch(e) { alert('Export failed: ' + e.message); }
+}
+
+function importData(){
+  try {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = function(e){
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev){
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!data.profiles || !Array.isArray(data.profiles)) throw new Error('Not a valid IronLog backup');
+          if (!confirm('This will replace all local data with the backup. Continue?')) return;
+          if (data.profiles) lsSet(LS_KEYS.profiles, data.profiles);
+          if (data.sessions) lsSet(LS_KEYS.sessions, data.sessions);
+          if (data.cursors) lsSet(LS_KEYS.cursors, data.cursors);
+          if (data.currentProfile) lsSet(LS_KEYS.currentProfile, data.currentProfile);
+          State.profiles = lsGet(LS_KEYS.profiles, []);
+          const savedId = lsGet(LS_KEYS.currentProfile, null);
+          if (savedId && State.profiles.some(p=>p.id===savedId)){
+            State.currentProfileId = savedId;
+            loadProfileData().then(render);
+          } else {
+            State.currentProfileId = null;
+            render();
+          }
+        } catch(err) { alert('Import failed: ' + err.message); }
+      };
+      reader.readAsText(file);
+    };
+    document.body.appendChild(input);
+    input.click();
+    document.body.removeChild(input);
+  } catch(e) { alert('Import failed: ' + e.message); }
+}
+
+// ---------- Program week logic ----------
+function weekInfoFor(completedCount){
+  const weekNumber = Math.floor(completedCount / 5) + 1;
+  const isCalibration = weekNumber === 1;
+  const isDeload = (weekNumber % 5 === 0);
+  return { weekNumber, isCalibration, isDeload };
+}
+function adjustedTarget(ex, weekInfo){
+  let rir = ex.rir;
+  let sets = ex.sets;
+  if (weekInfo.isCalibration) rir += 2;
+  else if (weekInfo.isDeload) { rir += 3; sets = Math.max(2, sets - 1); }
+  return { sets, rir: Math.round(rir*10)/10 };
+}
+
+// ---------- Estimated 1RM ----------
+function epley(weight, reps){ return weight * (1 + reps/30); }
+
+function topSetOf(sets){
+  if (!sets || !sets.length) return null;
+  return sets.reduce((a,b)=> (b.weight > a.weight ? b : a), sets[0]);
+}
+
+function suggestWeight(exercise, lastSets){
+  const top = topSetOf(lastSets);
+  if (!top) return null;
+  const target = exercise.rir;
+  if (top.rir >= target + 1.5) return Math.round((top.weight + exercise.inc)*2)/2;
+  return top.weight;
+}
+
+// ---------- State ----------
+const State = {
+  view: 'home',
+  profiles: [],
+  currentProfileId: null,
+  cursor: {dayIndex:0, completedCount:0},
+  sessions: [],
+  activeSession: null,
+  progressExerciseId: 'back-squat',
+  loading: true,
+};
+
+function currentProfile(){
+  return State.profiles.find(p=>p.id===State.currentProfileId) || null;
+}
+function unit(){
+  const p = currentProfile();
+  return (p && p.unit) || 'kg';
+}
+function lastSetsFor(exerciseId){
+  for (const s of State.sessions){
+    if (s.status !== 'completed') continue;
+    const ex = (s.exercises||[]).find(e=>e.exerciseId===exerciseId);
+    if (ex && ex.sets && ex.sets.length) return ex.sets;
+  }
+  return null;
+}
+
+// ---------- Rendering ----------
+function esc(str){ return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render(){
+  const app = document.getElementById('app');
+  if (State.loading){
+    app.innerHTML = '<div class="loading">Loading your program…</div>';
+    return;
+  }
+  if (!currentProfile()){
+    app.innerHTML = renderProfilePicker();
+    bindProfilePicker();
+    return;
+  }
+  let body = '';
+  if (State.activeSession) body = renderSession();
+  else if (State.view === 'home') body = renderHome();
+  else if (State.view === 'history') body = renderHistory();
+  else if (State.view === 'progress') body = renderProgress();
+  else if (State.view === 'profiles') body = renderProfiles();
+  app.innerHTML = '<div class="shell">' + renderTopBar() + '<div class="content">' + body + '</div>' + (State.activeSession ? '' : renderNav()) + '</div>';
+  bindGlobal();
+  if (State.view === 'progress' && !State.activeSession) drawChart();
+}
+
+function renderTopBar(){
+  const p = currentProfile();
+  return '<div class="topbar">' +
+    '<div class="brand">Iron<span>Log</span></div>' +
+    '<div class="who" data-action="open-profiles"><span class="dot" style="background:'+p.color+'"></span>'+esc(p.name)+'</div>' +
+    '<div class="storagetag">Local</div>' +
+    '</div>';
+}
+
+function renderNav(){
+  const items = [
+    {id:'home', label:'Today'},
+    {id:'history', label:'History'},
+    {id:'progress', label:'Progress'},
+    {id:'profiles', label:'People'},
+  ];
+  return '<div class="nav">' + items.map(it=>
+    '<button class="navbtn'+(State.view===it.id?' active':'')+'" data-nav="'+it.id+'">'+it.label+'</button>'
+  ).join('') + '</div>';
+}
+
+function renderHome(){
+  const wi = weekInfoFor(State.cursor.completedCount);
+  const day = PROGRAM[State.cursor.dayIndex];
+  const posInBlock = State.cursor.completedCount % 5;
+  const dots = PROGRAM.map((d,i)=>{
+    let cls = 'dot-pending';
+    if (i < posInBlock) cls = 'dot-done';
+    if (i === posInBlock) cls = 'dot-next';
+    return '<span class="daydot '+cls+' type-'+d.type+'" title="'+esc(d.label)+'"></span>';
+  }).join('');
+
+  let weekTag = '';
+  if (wi.isDeload) weekTag = '<div class="weektag deload">Deload week — back off, RIR 4–5</div>';
+  else if (wi.isCalibration) weekTag = '<div class="weektag calib">Calibration week — re-groove technique, leave extra reps in reserve</div>';
+
+  return '<div class="pad">' +
+    '<div class="weeknum">Week '+wi.weekNumber+'</div>' +
+    weekTag +
+    '<div class="daydots">'+dots+'</div>' +
+    '<div class="card next-card type-'+day.type+'">' +
+      '<div class="tag">'+labelForType(day.type)+'</div>' +
+      '<div class="nextlabel">'+esc(day.label)+'</div>' +
+      '<div class="nextfocus">'+esc(day.focus)+'</div>' +
+      '<div class="rowbtns">' +
+        '<button class="btn primary big" data-action="start-session">Start session</button>' +
+        '<button class="btn ghost" data-action="mark-missed">Mark as missed</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sectiontitle">This week’s split</div>' +
+    '<div class="weeklist">' + PROGRAM.map((d,i)=>{
+      const active = i===State.cursor.dayIndex;
+      return '<div class="weekrow type-'+d.type+(active?' active':'')+'">' +
+        '<span class="wdot"></span><span class="wname">'+esc(d.label)+'</span><span class="wfocus">'+esc(d.focus)+'</span>' +
+      '</div>';
+    }).join('') + '</div>' +
+  '</div>';
+}
+
+function labelForType(t){
+  if (t==='heavy') return 'Heavy day';
+  if (t==='hyp') return 'Hypertrophy day';
+  return 'Heavy + hypertrophy';
+}
+
+function renderSession(){
+  const s = State.activeSession;
+  const day = PROGRAM.find(d=>d.id===s.dayId);
+  const wi = weekInfoFor(State.cursor.completedCount);
+  const totalTarget = s.exercises.reduce((a,e)=>a+e.target.sets,0);
+  const totalDone = s.exercises.reduce((a,e)=>a+e.loggedSets.length,0);
+  return '<div class="pad session">' +
+    '<div class="sesshead">' +
+      '<div>' +
+        '<div class="tag">'+labelForType(day.type)+'</div>' +
+        '<div class="nextlabel">'+esc(day.label)+'</div>' +
+      '</div>' +
+      '<button class="btn ghost small" data-action="cancel-session">Cancel</button>' +
+    '</div>' +
+    '<div class="progresswrap"><div class="progressbar" style="width:'+Math.min(100, totalTarget? (totalDone/totalTarget*100):0)+'%"></div></div>' +
+    s.exercises.map((e,idx)=>renderExerciseCard(e, idx, wi)).join('') +
+    '<button class="btn primary big finishbtn" data-action="finish-session">Finish session</button>' +
+  '</div>';
+}
+
+function renderExerciseCard(e, idx, wi){
+  const last = lastSetsFor(e.id);
+  const lastTop = topSetOf(last);
+  const suggestion = suggestWeight(e, last);
+  const done = e.loggedSets.length;
+  const hint = last ?
+    ('Last time: '+lastTop.weight+unit()+' × '+lastTop.reps+' @ RIR '+lastTop.rir) :
+    'No history yet — pick a weight that leaves the target reps in reserve.';
+  const draftW = e._draftWeight != null ? e._draftWeight : (suggestion!=null ? suggestion : '');
+  const draftR = e._draftReps != null ? e._draftReps : parseRepsTarget(e.reps);
+  const draftRir = e._draftRir != null ? e._draftRir : e.target.rir;
+
+  return '<div class="exercise'+(done>=e.target.sets?' complete':'')+'" data-ex="'+idx+'">' +
+    '<div class="exhead">' +
+      '<div class="exname">'+esc(e.name)+(e.main?' <span class="mainbadge">main</span>':'')+'</div>' +
+      '<div class="extarget">'+e.target.sets+' × '+e.reps+' @ RIR '+e.target.rir+'</div>' +
+    '</div>' +
+    '<div class="exhint">'+hint+'</div>' +
+    (e.loggedSets.length ? '<div class="setlist">' + e.loggedSets.map((st,si)=>
+      '<div class="setrow"><span class="setno">'+(si+1)+'</span><span>'+st.weight+unit()+'</span><span>× '+st.reps+'</span><span>RIR '+st.rir+'</span></div>'
+    ).join('') + '</div>' : '') +
+    '<div class="logger">' +
+      '<div class="stepper">' +
+        '<button class="stepbtn" data-step="weight" data-dir="-1" data-ex="'+idx+'">−</button>' +
+        '<div class="stepval"><span class="stepnum">'+draftW+'</span><span class="stepunit">'+unit()+'</span></div>' +
+        '<button class="stepbtn" data-step="weight" data-dir="1" data-ex="'+idx+'">+</button>' +
+      '</div>' +
+      '<div class="stepper small">' +
+        '<button class="stepbtn" data-step="reps" data-dir="-1" data-ex="'+idx+'">−</button>' +
+        '<div class="stepval"><span class="stepnum">'+draftR+'</span><span class="stepunit">reps</span></div>' +
+        '<button class="stepbtn" data-step="reps" data-dir="1" data-ex="'+idx+'">+</button>' +
+      '</div>' +
+      '<div class="rirpicker">' + [0,1,2,3,4].map(r=>
+        '<button class="rirbtn'+(draftRir===r?' active':'')+'" data-rir="'+r+'" data-ex="'+idx+'">'+r+'</button>'
+      ).join('') + '</div>' +
+      '<button class="btn primary logbtn" data-action="log-set" data-ex="'+idx+'">Log set</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function parseRepsTarget(repsLabel){
+  const m = String(repsLabel).match(/\d+/);
+  return m ? parseInt(m[0],10) : 8;
+}
+
+function renderHistory(){
+  if (!State.sessions.length) return '<div class="pad"><div class="empty">No sessions logged yet. Start today’s session from the Today tab.</div></div>';
+  return '<div class="pad">' + State.sessions.map(s=>{
+    const day = PROGRAM.find(d=>d.id===s.dayId) || {type:'heavy'};
+    const mains = (s.exercises||[]).filter(e=>{
+      const def = allExercises().find(x=>x.id===e.exerciseId);
+      return def && def.main;
+    });
+    const summary = mains.map(e=>{
+      const top = topSetOf(e.sets);
+      return top ? (exerciseName(e.exerciseId)+': '+top.weight+unit()+'×'+top.reps) : '';
+    }).filter(Boolean).join(' · ');
+    return '<div class="histrow type-'+day.type+' status-'+s.status+'">' +
+      '<div class="histdate">'+formatDate(s.date)+'</div>' +
+      '<div class="histmain">' +
+        '<div class="histlabel">'+esc(s.dayLabel||day.label)+(s.status==='missed' ? ' — missed' : '')+'</div>' +
+        (summary ? '<div class="histsummary">'+esc(summary)+'</div>' : '') +
+      '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function formatDate(iso){
+  const d = new Date(iso+'T00:00:00');
+  return d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+}
+
+function allExercises(){
+  return PROGRAM.reduce((acc,d)=>acc.concat(d.exercises),[]);
+}
+function exerciseName(id){
+  const e = allExercises().find(x=>x.id===id);
+  return e ? e.name : id;
+}
+
+function renderProgress(){
+  const mains = allExercises().filter(e=>e.main);
+  const others = allExercises().filter(e=>!e.main);
+  const opts = mains.concat(others).map(e=>
+    '<option value="'+e.id+'"'+(e.id===State.progressExerciseId?' selected':'')+'>'+esc(e.name)+'</option>'
+  ).join('');
+  return '<div class="pad">' +
+    '<div class="sectiontitle">Progress</div>' +
+    '<select id="progress-select" class="select">'+opts+'</select>' +
+    '<div class="chartwrap"><svg id="chart" viewBox="0 0 320 160" preserveAspectRatio="none"></svg></div>' +
+    '<div id="chart-stats" class="chartstats"></div>' +
+  '</div>';
+}
+
+function drawChart(){
+  const select = document.getElementById('progress-select');
+  if (select) State.progressExerciseId = select.value;
+  const exId = State.progressExerciseId;
+  const points = [];
+  for (let i = State.sessions.length-1; i>=0; i--){
+    const s = State.sessions[i];
+    if (s.status !== 'completed') continue;
+    const ex = (s.exercises||[]).find(e=>e.exerciseId===exId);
+    if (!ex || !ex.sets || !ex.sets.length) continue;
+    const best = ex.sets.reduce((m,st)=>Math.max(m, epley(st.weight, st.reps)), 0);
+    points.push({date:s.date, e1rm:best});
+  }
+  const svg = document.getElementById('chart');
+  const statsEl = document.getElementById('chart-stats');
+  if (!svg) return;
+  if (points.length < 2){
+    svg.innerHTML = '<text x="160" y="80" text-anchor="middle" class="chartempty">Log a couple of sessions to see a trend</text>';
+    if (statsEl) statsEl.innerHTML = '';
+    return;
+  }
+  const vals = points.map(p=>p.e1rm);
+  const min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  const pad = (max-min) * 0.15 || 5;
+  const lo = min-pad, hi = max+pad;
+  const w = 320, h = 160, m = 12;
+  const stepX = (w - m*2) / (points.length-1);
+  const coords = points.map((p,i)=>{
+    const x = m + i*stepX;
+    const y = h - m - ((p.e1rm-lo)/(hi-lo))*(h-m*2);
+    return [x,y];
+  });
+  const path = coords.map((c,i)=> (i===0?'M':'L')+c[0].toFixed(1)+','+c[1].toFixed(1)).join(' ');
+  const dots = coords.map(c=>'<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="2.6" class="chartdot"/>').join('');
+  svg.innerHTML = '<path d="'+path+'" class="chartline" fill="none"/>' + dots;
+  const latest = points[points.length-1].e1rm;
+  const first = points[0].e1rm;
+  const delta = latest - first;
+  if (statsEl){
+    statsEl.innerHTML = '<div><span class="statnum">'+Math.round(latest)+unit()+'</span><span class="statlbl">est. 1RM now</span></div>' +
+      '<div><span class="statnum '+(delta>=0?'pos':'neg')+'">'+(delta>=0?'+':'')+Math.round(delta)+unit()+'</span><span class="statlbl">since first log</span></div>';
+  }
+}
+
+function renderProfiles(){
+  return '<div class="pad">' +
+    '<div class="sectiontitle">People</div>' +
+    '<div class="profilelist">' + State.profiles.map(p=>
+      '<button class="profilerow'+(p.id===State.currentProfileId?' active':'')+'" data-select-profile="'+p.id+'">' +
+        '<span class="dot" style="background:'+p.color+'"></span>' + esc(p.name) +
+      '</button>'
+    ).join('') + '</div>' +
+    '<div class="sectiontitle">Add someone</div>' +
+    renderNewProfileForm() +
+    '<div class="sectiontitle">Data</div>' +
+    '<div class="databtns">' +
+      '<button class="btn data" data-action="export-data">↓ Export backup</button>' +
+      '<button class="btn data" data-action="import-data">↑ Import backup</button>' +
+    '</div>' +
+    '<div class="datahint">Backups are JSON files you can store anywhere. Import replaces all local data.</div>' +
+  '</div>';
+}
+
+function renderNewProfileForm(){
+  const swatches = PROFILE_COLORS.map((c,i)=>
+    '<button class="swatch'+(i===0?' active':'')+'" data-color="'+c+'" style="background:'+c+'"></button>'
+  ).join('');
+  return '<div class="newprofile">' +
+    '<input id="new-name" class="textinput" placeholder="Name" maxlength="24"/>' +
+    '<div class="swatches">'+swatches+'</div>' +
+    '<div class="unitpick">' +
+      '<button class="unitbtn active" data-unit="kg">kg</button>' +
+      '<button class="unitbtn" data-unit="lb">lb</button>' +
+    '</div>' +
+    '<button class="btn primary" data-action="create-profile">Add profile</button>' +
+  '</div>';
+}
+
+function renderProfilePicker(){
+  if (State.profiles.length){
+    return '<div class="pad center"><div class="brand big">Iron<span>Log</span></div><div class="sectiontitle">Who’s training?</div>' +
+      '<div class="profilelist">' + State.profiles.map(p=>
+        '<button class="profilerow'+' " data-select-profile="'+p.id+'"><span class="dot" style="background:'+p.color+'"></span>'+esc(p.name)+'</button>'
+      ).join('') + '</div>' +
+      '<div class="sectiontitle">Add someone</div>' + renderNewProfileForm() +
+    '</div>';
+  }
+  return '<div class="pad center"><div class="brand big">Iron<span>Log</span></div>' +
+    '<p class="introtext">A powerbuilding tracker built around your 5-day split. Add yourself (and anyone training with you) to get started.</p>' +
+    renderNewProfileForm() +
+  '</div>';
+}
+
+let pendingColor = PROFILE_COLORS[0];
+let pendingUnit = 'kg';
+
+function bindProfilePicker(){ bindGlobal(); }
+
+function bindGlobal(){
+  const app = document.getElementById('app');
+  app.onclick = async (ev)=>{
+    const t = ev.target;
+    const nav = t.closest('[data-nav]');
+    if (nav){ State.view = nav.getAttribute('data-nav'); render(); return; }
+
+    const openProfiles = t.closest('[data-action="open-profiles"]');
+    if (openProfiles){ State.view = 'profiles'; render(); return; }
+
+    const selectProfile = t.closest('[data-select-profile]');
+    if (selectProfile){
+      await switchProfile(selectProfile.getAttribute('data-select-profile'));
+      return;
+    }
+
+    const swatch = t.closest('[data-color]');
+    if (swatch){
+      pendingColor = swatch.getAttribute('data-color');
+      document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+      swatch.classList.add('active');
+      return;
+    }
+    const unitBtn = t.closest('[data-unit]');
+    if (unitBtn){
+      pendingUnit = unitBtn.getAttribute('data-unit');
+      document.querySelectorAll('.unitbtn').forEach(s=>s.classList.remove('active'));
+      unitBtn.classList.add('active');
+      return;
+    }
+    const createProfile = t.closest('[data-action="create-profile"]');
+    if (createProfile){
+      const nameEl = document.getElementById('new-name');
+      const name = nameEl ? nameEl.value.trim() : '';
+      if (!name) { if(nameEl) nameEl.focus(); return; }
+      const p = await Storage.addProfile({name, color: pendingColor, unit: pendingUnit, createdAt: Date.now()});
+      State.profiles.push(p);
+      pendingColor = PROFILE_COLORS[0];
+      pendingUnit = 'kg';
+      await switchProfile(p.id);
+      return;
+    }
+
+    const exportBtn = t.closest('[data-action="export-data"]');
+    if (exportBtn){ exportData(); return; }
+
+    const importBtn = t.closest('[data-action="import-data"]');
+    if (importBtn){ importData(); return; }
+
+    const startSession = t.closest('[data-action="start-session"]');
+    if (startSession){ beginSession(); return; }
+
+    const markMissed = t.closest('[data-action="mark-missed"]');
+    if (markMissed){ await markSessionMissed(); return; }
+
+    const cancelSession = t.closest('[data-action="cancel-session"]');
+    if (cancelSession){ State.activeSession = null; render(); return; }
+
+    const finishSession = t.closest('[data-action="finish-session"]');
+    if (finishSession){ await finishSession_(); return; }
+
+    const stepBtn = t.closest('[data-step]');
+    if (stepBtn){ handleStep(stepBtn); return; }
+
+    const rirBtn = t.closest('[data-rir]');
+    if (rirBtn){ handleRir(rirBtn); return; }
+
+    const logSet = t.closest('[data-action="log-set"]');
+    if (logSet){ handleLogSet(logSet); return; }
+  };
+
+  const progressSelect = document.getElementById('progress-select');
+  if (progressSelect){
+    progressSelect.onchange = ()=>{ State.progressExerciseId = progressSelect.value; drawChart(); };
+  }
+}
+
+async function switchProfile(id){
+  State.currentProfileId = id;
+  lsSet(LS_KEYS.currentProfile, id);
+  State.view = 'home';
+  State.activeSession = null;
+  await loadProfileData();
+  render();
+}
+
+async function loadProfileData(){
+  State.cursor = await Storage.getCursor(State.currentProfileId);
+  State.sessions = await Storage.listSessions(State.currentProfileId, 200);
+}
+
+function beginSession(){
+  const day = PROGRAM[State.cursor.dayIndex];
+  const wi = weekInfoFor(State.cursor.completedCount);
+  State.activeSession = {
+    dayId: day.id,
+    dayLabel: day.label,
+    date: todayISO(),
+    exercises: day.exercises.map(e=>Object.assign({}, e, {
+      target: adjustedTarget(e, wi),
+      loggedSets: [],
+      _draftWeight: null, _draftReps: null, _draftRir: null,
+    })),
+  };
+  render();
+}
+
+async function markSessionMissed(){
+  const day = PROGRAM[State.cursor.dayIndex];
+  await Storage.addSession({
+    profileId: State.currentProfileId, date: todayISO(), dayId: day.id, dayLabel: day.label,
+    status: 'missed', exercises: [],
+  });
+  const nextCursor = { dayIndex: (State.cursor.dayIndex+1)%5, completedCount: State.cursor.completedCount+1 };
+  await Storage.setCursor(State.currentProfileId, nextCursor);
+  State.cursor = nextCursor;
+  await loadProfileData();
+  render();
+}
+
+function handleStep(btn){
+  const idx = parseInt(btn.getAttribute('data-ex'),10);
+  const kind = btn.getAttribute('data-step');
+  const dir = parseInt(btn.getAttribute('data-dir'),10);
+  const e = State.activeSession.exercises[idx];
+  if (kind === 'weight'){
+    const cur = e._draftWeight != null ? e._draftWeight : (suggestWeight(e, lastSetsFor(e.id)) || 20);
+    const step = e.inc || 2.5;
+    e._draftWeight = Math.max(0, Math.round((cur + dir*step)*2)/2);
+  } else {
+    const cur = e._draftReps != null ? e._draftReps : parseRepsTarget(e.reps);
+    e._draftReps = Math.max(0, cur + dir);
+  }
+  render();
+}
+
+function handleRir(btn){
+  const idx = parseInt(btn.getAttribute('data-ex'),10);
+  const e = State.activeSession.exercises[idx];
+  e._draftRir = parseInt(btn.getAttribute('data-rir'),10);
+  render();
+}
+
+function handleLogSet(btn){
+  const idx = parseInt(btn.getAttribute('data-ex'),10);
+  const e = State.activeSession.exercises[idx];
+  const weight = e._draftWeight != null ? e._draftWeight : (suggestWeight(e, lastSetsFor(e.id)) || 20);
+  const reps = e._draftReps != null ? e._draftReps : parseRepsTarget(e.reps);
+  const rir = e._draftRir != null ? e._draftRir : e.target.rir;
+  e.loggedSets.push({weight, reps, rir});
+  e._draftWeight = weight; e._draftReps = reps; e._draftRir = rir;
+  render();
+}
+
+async function finishSession_(){
+  const s = State.activeSession;
+  const hasAnySets = s.exercises.some(e=>e.loggedSets.length);
+  const status = hasAnySets ? 'completed' : 'missed';
+  await Storage.addSession({
+    profileId: State.currentProfileId, date: s.date, dayId: s.dayId, dayLabel: s.dayLabel,
+    status: status,
+    exercises: s.exercises.map(e=>({exerciseId: e.id, sets: e.loggedSets})),
+  });
+  const nextCursor = { dayIndex: (State.cursor.dayIndex+1)%5, completedCount: State.cursor.completedCount+1 };
+  await Storage.setCursor(State.currentProfileId, nextCursor);
+  State.cursor = nextCursor;
+  State.activeSession = null;
+  await loadProfileData();
+  render();
+}
+
+// ---------- Init ----------
+async function init(){
+  await Storage.init();
+  State.profiles = await Storage.listProfiles();
+  const savedId = lsGet(LS_KEYS.currentProfile, null);
+  State.loading = false;
+  if (savedId && State.profiles.some(p=>p.id===savedId)){
+    State.currentProfileId = savedId;
+    await loadProfileData();
+  }
+  render();
+}
+
+init();
+
+</script>
+</body>
+</html>
