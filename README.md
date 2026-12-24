@@ -2,6 +2,8 @@
 
 A powerbuilding workout tracker that lives in a single HTML file — no server, no account, no install. Open it in any browser.
 
+**[Try the live demo](https://gabrieljo1.github.io/ironlog/)**. It starts empty, and anything you log stays in your own browser.
+
 ## The problem
 
 Most gym apps require an account, send data to a server, and are over-engineered for logging sets and tracking progress. This is a single 50 KB file you can save to your phone's home screen and use offline, forever.
