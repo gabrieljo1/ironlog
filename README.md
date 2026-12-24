@@ -50,7 +50,7 @@ Download `index.html` and open it in any browser. That's it.
 
 ## Screenshots
 
-_Add screenshots here._
+Phone-sized (390 px) screenshots, taken with invented sample data: one "Demo lifter" profile and six weeks of made-up sessions.
 
 | Home (next session) | Active session | Progress chart |
 |---------------------|---------------|----------------|
